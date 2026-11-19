@@ -1,0 +1,176 @@
+name: mengano-libre
+
+x-agent-environment: &agent-environment
+  AGENT_DB_PATH: /app/data/app.db
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-mengano-local-internal}
+  VERDICT_SECRET: ${VERDICT_SECRET:-mengano-local-verdict}
+
+x-worker-environment: &worker-environment
+  <<: *agent-environment
+  AGENT_API_URL: http://agent-api:8000
+  MARKETPLACE_WEBHOOK_URL: http://mengano-libre-ui:8080/webhook/messages
+  PUBLIC_AGENT_URL: ${PUBLIC_AGENT_URL:-http://localhost:${MENGANO_AGENT_PORT:-18000}}
+  DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+
+x-app: &app
+  image: mengano-libre/app:local
+  build:
+    context: .
+    target: app
+  read_only: true
+  tmpfs:
+    - /tmp
+
+services:
+  agent-api:
+    <<: *app
+    command: [uvicorn, "agent.api:app", --host, 0.0.0.0, --port, "8000", --no-access-log]
+    environment: *agent-environment
+    ports:
+      - "127.0.0.1:${MENGANO_AGENT_PORT:-18000}:8000"
+    volumes:
+      - agent_data:/app/data
+    networks:
+      - internal
+      - demo_ingress
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  agent-worker:
+    <<: *app
+    command: [python, -m, agent.worker]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *worker-environment
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - agent_data:/app/data
+    networks:
+      - internal
+      - model_egress
+    depends_on:
+      agent-api:
+        condition: service_healthy
+      mengano-libre-ui:
+        condition: service_started
+      mailpit:
+        condition: service_started
+    restart: "on-failure:3"
+
+  mengano-libre-ui:
+    <<: *app
+    command: [uvicorn, "marketplace.app:app", --host, 0.0.0.0, --port, "8080", --no-access-log]
+    environment:
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-mengano-local-internal}
+      AGENT_API_URL: http://agent-api:8000
+    ports:
+      - "127.0.0.1:${MENGANO_UI_PORT:-8080}:8080"
+    networks:
+      - internal
+      - demo_ingress
+    depends_on:
+      agent-api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.30.1
+    environment:
+      TMPDIR: /ram
+      MP_DATABASE: /ram/mailpit.db
+      MP_IGNORE_DUPLICATE_IDS: "true"
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_MAX_MESSAGES: "50"
+    ports:
+      - "127.0.0.1:${MENGANO_MAILPIT_PORT:-8025}:8025"
+    tmpfs:
+      - /ram:size=512m
+    networks:
+      - internal
+      - demo_ingress
+
+  prometheus:
+    image: prom/prometheus:v3.8.1
+    ports:
+      - "127.0.0.1:${MENGANO_PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - internal
+      - demo_ingress
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+    ports:
+      - "127.0.0.1:${MENGANO_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - internal
+      - demo_ingress
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 18
+
+  evals:
+    profiles: [evals]
+    build:
+      context: .
+      target: evals
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *worker-environment
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      MENGANO_REQUIRE_LIVE_EVALS: "1"
+    volumes:
+      - agent_data:/app/data
+    networks:
+      - internal
+      - model_egress
+    depends_on:
+      agent-api:
+        condition: service_healthy
+
+volumes:
+  agent_data:
+  prometheus_data:
+
+networks:
+  internal:
+    internal: true
+  demo_ingress:
+  model_egress:

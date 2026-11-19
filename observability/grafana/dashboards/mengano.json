@@ -1,0 +1,187 @@
+{
+  "uid": "mengano-libre",
+  "title": "Mengano Libre · Posventa",
+  "tags": ["mengano-libre", "posventa"],
+  "editable": false,
+  "schemaVersion": 40,
+  "version": 2,
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Sesiones de compradores",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(mengano_sessions_total)", "instant": true }],
+      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "title": "Respuestas válidas",
+      "type": "stat",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(mengano_agent_responses_total{outcome=\"valid\"})", "instant": true }],
+      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "title": "Costo acumulado de modelos",
+      "description": "Estimación en USD a tarifa pico. Incluye chat, agente de evaluación y juez con consumo y tarifa conocidos.",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(mengano_llm_cost_usd_total)", "instant": true }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 5 }, "overrides": [] }
+    },
+    {
+      "id": 4,
+      "title": "Estado del worker",
+      "type": "stat",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "expr": "max(mengano_worker_ready)", "instant": true }],
+      "options": { "colorMode": "value", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "type": "value", "options": {
+            "0": { "text": "No disponible", "color": "orange" },
+            "1": { "text": "Disponible", "color": "green" }
+          }}]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Validación de respuestas por segundo",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "Válidas", "expr": "sum(rate(mengano_agent_responses_total{outcome=\"valid\"}[1m]))" },
+        { "refId": "B", "legendFormat": "Errores de validación", "expr": "sum(rate(mengano_agent_responses_total{outcome=\"validation_error\"}[1m]))" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "title": "Llamadas por herramienta por segundo",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{tool}}", "expr": "sum by (tool) (rate(mengano_tool_calls_total[1m]))" }],
+      "fieldConfig": { "defaults": { "unit": "ops", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "title": "Rechazos y errores de herramientas en 5 minutos",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{tool}}", "expr": "sum by (tool) (increase(mengano_tool_errors_total[5m]))" }],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 8,
+      "title": "Latencia p95 por herramienta",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{tool}}", "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(mengano_tool_duration_seconds_bucket[5m])))" }],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 9,
+      "title": "Errores de DeepSeek en 5 minutos",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 21, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "HTTP {{status}}", "expr": "sum by (status) (increase(mengano_deepseek_http_errors_total{status=~\"429|5..\"}[5m]))" }],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 10,
+      "title": "Última ejecución de evaluaciones",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 21, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "Aprobados", "expr": "sum(mengano_eval_cases{result=\"passed\"})", "instant": true },
+        { "refId": "B", "legendFormat": "Fallidos", "expr": "sum(mengano_eval_cases{result=\"failed\"})", "instant": true },
+        { "refId": "C", "legendFormat": "Con error", "expr": "sum(mengano_eval_cases{result=\"error\"})", "instant": true },
+        { "refId": "D", "legendFormat": "Pendientes", "expr": "sum(mengano_eval_cases{result=\"pending\"})", "instant": true }
+      ],
+      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [] }
+    },
+    {
+      "id": 11,
+      "title": "Calidad de respuesta según el juez",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 29, "w": 24, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "Política", "expr": "avg(mengano_eval_score{dimension=\"policy\"})", "instant": true },
+        { "refId": "B", "legendFormat": "Claridad", "expr": "avg(mengano_eval_score{dimension=\"clarity\"})", "instant": true },
+        { "refId": "C", "legendFormat": "Tono", "expr": "avg(mengano_eval_score{dimension=\"tone\"})", "instant": true }
+      ],
+      "fieldConfig": { "defaults": { "decimals": 2 }, "overrides": [] }
+    },
+    {
+      "id": 12,
+      "title": "Costo acumulado por origen",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 35, "w": 12, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "Chat", "expr": "sum(mengano_llm_cost_usd_total{source=\"chat\"})", "instant": true },
+        { "refId": "B", "legendFormat": "Agente en evals", "expr": "sum(mengano_llm_cost_usd_total{source=\"eval_agent\"})", "instant": true },
+        { "refId": "C", "legendFormat": "Juez", "expr": "sum(mengano_llm_cost_usd_total{source=\"eval_judge\"})", "instant": true }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 5, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 13,
+      "title": "Llamadas sin costo estimable por origen",
+      "description": "Incluye errores de proveedor, modelos sin tarifa registrada y respuestas sin información de consumo.",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 35, "w": 12, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{source}}", "expr": "sum by (source) (mengano_llm_calls_without_cost_total)", "instant": true }],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 14,
+      "title": "Costo estimado por origen en la última hora",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 41, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{source}}", "expr": "sum by (source) (increase(mengano_llm_cost_usd_total[1h]))" }],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 5, "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 15,
+      "title": "Latencia p95 por intento del agente",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 41, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "p95", "expr": "histogram_quantile(0.95, sum by (le) (rate(mengano_run_duration_seconds_bucket[5m])))" }],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 16,
+      "title": "Turnos y notificaciones pendientes",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 49, "w": 24, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "mengano-prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "Turnos", "expr": "sum(mengano_queue_jobs)" },
+        { "refId": "B", "legendFormat": "Notificaciones", "expr": "sum(mengano_outbox_deliveries)" }
+      ],
+      "fieldConfig": { "defaults": { "decimals": 0, "min": 0 }, "overrides": [] }
+    }
+  ]
+}
