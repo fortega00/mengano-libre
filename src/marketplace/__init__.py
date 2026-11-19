@@ -1,0 +1,1 @@
+"""Buyer-facing marketplace simulator."""

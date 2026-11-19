@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffe044">
+  <meta name="description" content="Mensajes de compra en Mengano Libre. Hablá con el vendedor sobre tu pedido.">
+  <title>Mensajes de la compra · Mengano Libre</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conversation">Ir al chat con el vendedor</a>
+  <header class="site-header">
+    <div class="site-shell">
+      <a class="brand" href="#workspace">
+        <span class="brand-mark"><img src="/static/logo.png" alt=""></span>
+        <span>mengano libre</span>
+      </a>
+      <a class="header-link" href="#sales-heading"><span class="package-icon" aria-hidden="true"></span>Mis compras</a>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <header class="workspace-heading">
+      <h1>Mensajes de la compra</h1>
+      <p id="service-status" class="service-status" role="status" hidden></p>
+    </header>
+    <section class="purchase-picker" aria-labelledby="sales-heading">
+      <h2 id="sales-heading" tabindex="-1">Elegí una compra</h2>
+      <nav id="sales" class="sales" aria-label="Mis compras">
+        <p class="sales-empty">Cargando compras…</p>
+      </nav>
+    </section>
+    <div class="workspace-content">
+      <section id="conversation" class="conversation panel" aria-labelledby="conversation-title" tabindex="-1">
+        <header class="conversation-heading">
+          <span class="support-icon" aria-hidden="true"><i></i></span>
+          <div>
+            <h2 id="conversation-title">Asistente del vendedor</h2>
+            <p>Chat de posventa</p>
+          </div>
+          <span id="chat-sale" class="chat-sale" hidden></span>
+        </header>
+        <div id="chat-error" class="chat-error" role="alert" hidden>
+          <span id="chat-error-message"></span>
+          <button id="reload" class="text-button" type="button" hidden>Reintentar</button>
+        </div>
+        <div id="chat-scroll" class="chat-scroll" tabindex="0" aria-label="Historial del chat">
+          <div id="empty-chat" class="empty-chat">
+            <span class="support-icon support-icon-large" aria-hidden="true"><i></i></span>
+            <h3>¿En qué podemos ayudarte?</h3>
+            <p>Elegí una compra para contactar al vendedor.</p>
+          </div>
+          <ol id="messages" class="messages" role="log" aria-label="Mensajes"></ol>
+          <p id="processing" class="processing" role="status" hidden><i aria-hidden="true"></i> <span id="processing-text"></span></p>
+        </div>
+        <div class="chat-footer">
+          <div id="suggestions" class="suggestions" aria-label="Consultas sugeridas" hidden>
+            <button type="button" data-suggest="¿Dónde está mi paquete?">Consultar envío</button>
+            <button type="button" data-suggest="Quiero devolver mi compra.">Pedir una devolución</button>
+            <button type="button" data-suggest="Me llegó un producto dañado.">Reportar un daño</button>
+          </div>
+          <div id="proposal" class="proposal" aria-label="Acción pendiente" hidden></div>
+          <form id="composer" novalidate>
+            <div id="attachment" class="attachment" hidden>
+              <span id="attachment-name"></span>
+              <button id="detach" type="button" aria-label="Quitar foto adjunta">Quitar</button>
+            </div>
+            <div class="composer-box">
+              <input id="photo" type="file" accept="image/png,image/jpeg" hidden>
+              <button id="attach" class="attach-button" type="button" title="Adjuntar foto" aria-label="Adjuntar foto" disabled><i aria-hidden="true"></i></button>
+              <label class="sr-only" for="message">Tu mensaje</label>
+              <textarea id="message" rows="1" maxlength="4000" placeholder="Escribile al vendedor…" disabled></textarea>
+              <button id="send" class="send-button" type="submit" disabled>Enviar <span aria-hidden="true">→</span></button>
+            </div>
+            <p class="photo-help" id="photo-help">Podés adjuntar una foto JPG o PNG de hasta 5 MB.</p>
+          </form>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="Información de la compra">
+        <section class="panel detail-card" aria-labelledby="detail-title">
+          <header class="detail-heading">
+            <h2 id="detail-title">Tu compra</h2>
+          </header>
+          <div id="sale-details" class="detail-content">
+            <p class="muted">Elegí una compra para ver su detalle.</p>
+          </div>
+        </section>
+        <section class="panel detail-card" aria-labelledby="benefits-title">
+          <header class="detail-heading">
+            <h2 id="benefits-title">Cupones</h2>
+            <span class="coupon-icon" aria-hidden="true">%</span>
+          </header>
+          <div id="coupons" class="detail-content"><p class="muted">Sin cupones emitidos</p></div>
+        </section>
+        <section id="ticket-card" class="panel detail-card" aria-labelledby="ticket-title" hidden>
+          <header class="detail-heading"><h2 id="ticket-title">Derivación a un operador</h2></header>
+          <div id="ticket" class="detail-content"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
